@@ -1,17 +1,25 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
+<!--
+  index.html · صفحة البرنامج الرئيسية التي تفتحها المنصة (مذكورة في imsmanifest.xml)
+  هذا الملف هيكل فقط. المحتوى يُبنى تلقائياً داخل <div id="view"> من data/course.js.
+  This file is only the frame. Content is built inside #view from data/course.js.
+  ترتيب ملفات السكربت أسفل الصفحة مهم: scorm12.js ثم data/course.js ثم player.js.
+  للفحص: افتح index.html?debug=1 في المتصفح.
+-->
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>الرعايات في قطاع الرياضة · أتام</title>
+<title>الرعايات في قطاع الرياضة · أكاديمية منشآت</title>
 <link rel="stylesheet" href="../assets/player.css">
 </head>
 <body>
 <div id="app">
+  <!-- القائمة الجانبية: العنوان وشريط التقدم وفهرس الصفحات (يملؤها player.js) -->
   <aside id="side" aria-label="محتويات البرنامج">
     <div class="side-head">
-      <img src="../assets/img/atam-wordmark-white.png" alt="atam">
+      <img src="../assets/img/monshaat-academy-white.png" alt="أكاديمية منشآت">
       <div class="eyebrow" id="sideNum"></div>
       <div class="side-title" id="sideTitle"></div>
       <div class="progress" aria-hidden="true"><i></i></div>
@@ -26,13 +34,16 @@
       <span class="crumb" id="crumb"></span>
       <button type="button" class="btn" id="tocBtn">صفحة البداية</button>
     </div>
+    <!-- هنا تُعرض الصفحة الحالية -->
     <div id="view" aria-live="polite"></div>
+    <!-- التذييل: نص ثابت يمكن تعديله هنا مباشرة -->
     <footer class="foot">
       <span>© 2026 شركة أتام محامون ومستشارون · جميع الحقوق محفوظة</span>
       <span>المحتوى توعوي ولا يُعد استشارة قانونية لحالة بعينها</span>
     </footer>
   </main>
 </div>
+<!-- لا تغيّر ترتيب الملفات الثلاثة. Keep this order. -->
 <script src="../assets/preview-lms.js"></script>
 <script src="../assets/scorm12.js"></script>
 <script src="course.js"></script>
