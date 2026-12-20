@@ -98,7 +98,6 @@ a.btn{text-decoration:none;display:inline-block}
     el.className = "card" + (isExam ? " exam" : "") + (locked ? " locked" : "");
     el.innerHTML = '<div class="n">' + (isExam ? "التقييم الختامي" : "البرنامج " + m.num) + '</div>' +
       '<h3>' + esc(m.title) + '</h3><p>' + esc(m.tag) + '</p>' +
-      '<div class="meta">' + (isExam ? m.q + " سؤالاً تغطي البرامج الأربعة" : "اختبار قبلي · " + m.units + " وحدات بالترتيب، لكل منها مقطع مرئي ونشاط واختبار · اختبار بعدي من " + m.q + " أسئلة") + '</div>' +
       '<div class="foot2"><span class="chip ' + st + '">' + (locked ? "يُتاح بعد اجتياز البرامج الأربعة" : (ST[st] || st) + (sc ? " · " + sc + "%" : "")) + '</span>' +
       '<span>' + (locked ? '' : '<a class="btn primary" href="' + m.key + '/' + (OPEN ? '?open=1' : '') + '">' + label + ' <span class="arr">←</span></a>') + '</span></div>';
     return el;
