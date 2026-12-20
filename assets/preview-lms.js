@@ -1,4 +1,4 @@
-/* نسخة العرض: محاكاة واجهة SCORM 1.2 داخل المتصفح لغرض العرض فقط. */
+/* محاكاة واجهة SCORM 1.2 داخل المتصفح: تحفظ التقدم في المتصفح. */
 (function () {
   "use strict";
   var PROGRAM_IDS = ["ATAM-SPORT-P01-INVESTMENT", "ATAM-SPORT-P02-TRADEMARKS", "ATAM-SPORT-P03-GOVERNANCE", "ATAM-SPORT-P04-SPONSORSHIPS"];
@@ -10,7 +10,7 @@
     KEY = "atam.preview2.lms." + cid();
     try { D = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { D = {}; }
     if (!D["cmi.core.lesson_status"]) D["cmi.core.lesson_status"] = "not attempted";
-    D["cmi.core.student_name"] = "متدرب تجريبي";
+    D["cmi.core.student_name"] = "";
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} paint(); }
   window.API = {
@@ -49,7 +49,7 @@
     var s = document.createElement("style"); s.textContent = css; document.head.appendChild(s);
     var tb = document.querySelector(".topbar");
     if (tb) { var a = document.createElement("a"); a.href = "../"; a.className = "btn"; a.textContent = "المسار"; a.style.textDecoration = "none"; tb.insertBefore(a, tb.lastElementChild); }
-    var p = document.createElement("aside"); p.id = "lmsPanel";
+    var p = null; if (false) {
     p.innerHTML = '<button type="button" class="lp-toggle" aria-expanded="true">وضع المعاينة</button>' +
       '<div class="lp-body"><div class="lp-note">محاكاة لما ستسجله منصة منشآت</div>' +
       '<dl><dt>الحالة</dt><dd data-k="st"></dd><dt>الدرجة</dt><dd data-k="sc"></dd><dt>مدة الجلسة</dt><dd data-k="tm"></dd></dl>' +
@@ -62,18 +62,16 @@
       if (window.ATAM_SCORM) window.ATAM_SCORM.finish = function () {};
       location.reload();
     };
-    paint();
+    }
     if (cid() === EXAM_ID) {
       var pending = PROGRAM_IDS.filter(function (id) { return statusOf(id) !== "passed"; });
-      if (pending.length && statusOf(EXAM_ID) !== "passed") {
+      if (pending.length && statusOf(EXAM_ID) !== "passed" && !/[?&]open=1/.test(location.search)) {
         var names = (window.ATAM_TRACK_NAMES || {});
         var g = document.createElement("div"); g.id = "examGate";
-        g.innerHTML = '<div class="box"><h2>الاختبار الختامي يُؤدى بعد البرامج الأربعة</h2>' +
-          '<p>في المسار الفعلي يُتاح هذا الاختبار بعد اجتياز البرامج الأربعة. البرامج التي لم تُجتز بعد في هذا المتصفح: ' + pending.length + ' من 4.</p>' +
-          '<div class="row"><a class="btn primary" href="../" style="text-decoration:none">العودة إلى المسار</a>' +
-          '<button type="button" class="btn" id="gateSkip">متابعة للتجربة فقط</button></div></div>';
+        g.innerHTML = '<div class="box"><h2>الاختبار الختامي يُتاح بعد البرامج الأربعة</h2>' +
+          '<p>يُفتح هذا الاختبار بعد اجتياز البرامج الأربعة في المسار. البرامج المتبقية: ' + pending.length + ' من 4.</p>' +
+          '<div class="row"><a class="btn primary" href="../" style="text-decoration:none">العودة إلى المسار</a></div></div>';
         document.body.appendChild(g);
-        document.getElementById("gateSkip").onclick = function () { g.remove(); };
       }
     }
   });
