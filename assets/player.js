@@ -690,7 +690,7 @@
       var host = document.getElementById("slideBar"); host.innerHTML = ""; if (pg) host.appendChild(pg);
       offs = [0]; k = 0;
     }
-    var LN = [];
+    var LN = [], HB = [];
     function cands() {
       var base = flow.getBoundingClientRect().top, out = [0], ln = [];
       each(flow.querySelectorAll(SEL), function (e) {
@@ -703,9 +703,15 @@
         var rs = rg.getClientRects();
         for (var i = 0; i < rs.length; i++) { if (rs[i].height > 0) { out.push(rs[i].top - base - 4); ln.push([rs[i].top - base, rs[i].bottom - base]); } }
       LN = ln.slice();
+      HB = []; each(flow.querySelectorAll(".activity"), function (e) { var r = e.getBoundingClientRect(); if (r.height) HB.push(Math.max(0, Math.round(r.top - base - 6))); });
       }
-      each(flow.querySelectorAll("img,video,iframe,svg,.cards .card,tr,.unit-video,.callout-label,.uv-head"), function (e) {
+      // الصناديق تبقى كاملة في شريحة واحدة متى اتسعت لها
+      each(flow.querySelectorAll("img,video,iframe,svg,.cards .card,tr,.unit-video,.callout-label,.uv-head,.callout,.activity,table,.facts,.seq,.test-intro,.test-q,.result,.fb,.notice,.lesson-head"), function (e) {
         var r = e.getBoundingClientRect(); if (r.height > 0 && r.height < H() - 20) ln.push([r.top - base, r.bottom - base]);
+      });
+      // الفقرات والبنود القصيرة لا تنقسم
+      each(flow.querySelectorAll(".content p,.content li,.callout-body p,.activity p"), function (e) {
+        var r = e.getBoundingClientRect(); if (r.height > 0 && r.height < H() * 0.35) ln.push([r.top - base, r.bottom - base]);
       });
       // لا تنتهي شريحة بعنوان منفرد: العنوان يبقى مع أول سطر بعده
       each(flow.querySelectorAll("h2,h3,h4,.lesson-head"), function (e) {
@@ -727,6 +733,7 @@
       while (o + h < total - 4 && g++ < 400) {
         var best = -1;
         for (var i = 0; i < c.length; i++) if (c[i] > o + 40 && c[i] <= o + h) best = c[i];
+        for (var i = HB.length - 1; i >= 0; i--) if (HB[i] > o + 40 && HB[i] <= o + h) best = HB[i];
         if (best < 0) {
           best = o + h;
           for (var ch = true, t = 0; ch && t < 50; t++) {

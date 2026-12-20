@@ -349,3 +349,21 @@ html.slides, html.slides body { height: 100%; overflow: hidden; }
   #slideBar .sl-bar { padding: 10px 16px; }
 }
 @media print { #slideBar { display: none; } html.slides, html.slides body, .slides #main, .slides #app { height: auto; overflow: visible; } }
+
+/* عرض الشرائح: نشاط البطاقات في شريحة واحدة */
+html.slides .activity{margin-top:8px;padding:18px 20px}
+html.slides .activity h3{margin-bottom:4px}
+html.slides .act-intro{margin:0 0 12px}
+html.slides .cards{gap:10px}
+html.slides .card{min-height:150px}
+html.slides .card .face{padding:14px 16px;gap:6px}
+html.slides .card .back{font-size:14px;line-height:1.75}
+html.slides .act-count{margin-top:10px}
+
+/* عرض الشرائح: الجداول تلتف داخل العرض بلا تمرير أفقي */
+html.slides .table-wrap{overflow:visible}
+html.slides table.data-table{min-width:0}
+@media (max-width:640px){
+  html.slides table.data-table{font-size:13.5px;line-height:1.65}
+  html.slides .data-table th,html.slides .data-table td{padding:9px 8px;overflow-wrap:anywhere}
+}
