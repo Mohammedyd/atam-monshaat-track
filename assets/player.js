@@ -379,12 +379,24 @@
   }
 
   function pager() {
-    var p = el("nav", { class: "pager", "aria-label": "التنقل بين الصفحات" });
-    var prev = btn(TEXT.prev, "", function () { go(cur - 1); });
-    prev.disabled = cur === 0;
-    var next = btn(TEXT.next + ' <span class="arr">←</span>', "primary", function () { go(cur + 1); });
-    if (cur + 1 >= closeIdx || pages[cur].kind === "pretest" && !pre.d) next.style.visibility = "hidden";
-    p.appendChild(prev); p.appendChild(next);
+    var p = el("nav", { class: "pager sl-bar", "aria-label": "التنقل بين الصفحات" });
+    var isCover = pages[cur].kind === "cover";
+    var prev = btn(TEXT.prev, "", function () { if (!SL.prev()) go(cur - 1, true); });
+    var cnt = el("span", { class: "sl-count", "aria-live": "polite" });
+    var next = btn(TEXT.next + ' <span class="arr">←</span>', "primary", function () {
+      if (SL.next()) return;
+      if (isCover) { var started = Object.keys(visited).length > 0 || pre.d || test.a > 0; go(started ? nextStep() : 1); }
+      else go(cur + 1);
+    });
+    p._upd = function (k, n) {
+      prev.disabled = cur === 0 && k === 0;
+      prev.style.visibility = prev.disabled ? "hidden" : "visible";
+      cnt.textContent = n > 1 ? (k + 1) + " / " + n : "";
+      var end = k >= n - 1;
+      var block = !isCover && (cur + 1 >= closeIdx || pages[cur].kind === "pretest" && !pre.d);
+      next.style.visibility = end && block ? "hidden" : "visible";
+    };
+    p.appendChild(prev); p.appendChild(cnt); p.appendChild(next);
     return p;
   }
 
@@ -560,7 +572,7 @@
       if (exhausted) row.appendChild(btn(TEXT.backToUnit + ' <span class="arr">←</span>', "primary", function () { go(lessonIdxOf(it)); }));
       else if (!passed) row.appendChild(btn(TEXT.retryTest, wasPassed ? "" : "primary", render));
       wrap.insertBefore(row, list);
-      msg.scrollIntoView({ behavior: "smooth", block: "start" });
+      SL.show(msg);
     }));
     return w;
   }
@@ -608,7 +620,7 @@
       else if (exhausted) row.appendChild(btn(TEXT.backToStart + ' <span class="arr">←</span>', "primary", function () { go(unitItems.length ? lessonIdxOf(unitItems[0]) : 0); }));
       else row.appendChild(btn(TEXT.retryTest, "primary", render));
       wrap.insertBefore(row, list);
-      res.scrollIntoView({ behavior: "smooth", block: "start" });
+      SL.show(res);
     }));
     return w;
   }
@@ -657,6 +669,108 @@
     return testIdx;
   }
 
+
+  /* ------------------------------------------------------------------
+     8ب. عرض الشرائح · Slide mode (الإصدار 2.4)
+     الصفحة لا تُمرَّر. يُقسَّم محتواها إلى شرائح بارتفاع الشاشة عند حدود
+     الفقرات والأسطر، ويتنقل المتدرب بزري التالي والسابق.
+     ------------------------------------------------------------------ */
+  var SL = (function () {
+    var clip, flow, bar, offs = [0], k = 0, total = 0, ro = null, pend = 0;
+    var SEL = ".lesson-head,.content > *,.content li,.content tr,.callout-label,.callout-body,.test-intro,.test-q,.q-text,.opts,.opt,.fb,.result,.row,.pager,.activity,.activity h3,.cards,.card,.act-count,.seq,.seq li,.facts,.cover-in > *,.notice,.unit-video,.uv-note,h1,h2,h3,h4,.debug-box";
+    function H() { return Math.max(160, view.clientHeight - 8); }
+    function mount(node, pg) {
+      if (ro) { ro.disconnect(); ro = null; }
+      view.innerHTML = "";
+      clip = el("div", { class: "sl-clip" }); flow = el("div", { class: "sl-flow" });
+      flow.appendChild(node); clip.appendChild(flow); view.appendChild(clip);
+      clip.addEventListener("scroll", function () { clip.scrollTop = 0; });
+      view.addEventListener("scroll", function () { view.scrollTop = 0; });
+      bar = pg;
+      var host = document.getElementById("slideBar"); host.innerHTML = ""; if (pg) host.appendChild(pg);
+      offs = [0]; k = 0;
+    }
+    var LN = [];
+    function cands() {
+      var base = flow.getBoundingClientRect().top, out = [0], ln = [];
+      each(flow.querySelectorAll(SEL), function (e) {
+        var r = e.getBoundingClientRect(); if (r.height > 0) out.push(r.top - base - 6);
+      });
+      var w = document.createTreeWalker(flow, NodeFilter.SHOW_TEXT, null), n, rg = document.createRange();
+      while ((n = w.nextNode())) {
+        if (!n.nodeValue.trim()) continue;
+        rg.selectNodeContents(n);
+        var rs = rg.getClientRects();
+        for (var i = 0; i < rs.length; i++) { if (rs[i].height > 0) { out.push(rs[i].top - base - 4); ln.push([rs[i].top - base, rs[i].bottom - base]); } }
+      LN = ln.slice();
+      }
+      each(flow.querySelectorAll("img,video,iframe,svg,.cards .card,tr,.unit-video,.callout-label,.uv-head"), function (e) {
+        var r = e.getBoundingClientRect(); if (r.height > 0 && r.height < H() - 20) ln.push([r.top - base, r.bottom - base]);
+      });
+      // لا تنتهي شريحة بعنوان منفرد: العنوان يبقى مع أول سطر بعده
+      each(flow.querySelectorAll("h2,h3,h4,.lesson-head"), function (e) {
+        var r = e.getBoundingClientRect(); if (!r.height) return;
+        var nx = e.nextElementSibling, nb = r.bottom + 30;
+        if (nx) { var q = nx.getBoundingClientRect(); if (q.height) nb = q.top + Math.min(q.height, 40); }
+        ln.push([r.top - base, nb - base]);
+      });
+      out = out.map(function (x) { return Math.max(0, Math.round(x)); }).sort(function (a, b) { return a - b; });
+      return out.filter(function (c, i) {
+        if (i && c === out[i - 1]) return false;
+        for (var j = 0; j < ln.length; j++) if (ln[j][0] < c - 0.5 && ln[j][1] > c + 0.5) return false;
+        return true;
+      });
+    }
+    function compute() {
+      var h = H(), c = cands(), o = 0, g = 0;
+      total = flow.scrollHeight; offs = [0];
+      while (o + h < total - 4 && g++ < 400) {
+        var best = -1;
+        for (var i = 0; i < c.length; i++) if (c[i] > o + 40 && c[i] <= o + h) best = c[i];
+        if (best < 0) {
+          best = o + h;
+          for (var ch = true, t = 0; ch && t < 50; t++) {
+            ch = false;
+            for (var j = 0; j < LN.length; j++) if (LN[j][0] < best - 0.5 && LN[j][1] > best + 0.5 && LN[j][0] - 2 > o + 40) { best = Math.floor(LN[j][0] - 2); ch = true; }
+          }
+        }
+        offs.push(best); o = best;
+      }
+      if (k > offs.length - 1) k = offs.length - 1;
+    }
+    function apply() {
+      var end = k + 1 < offs.length ? offs[k + 1] : total;
+      flow.style.transform = "translateY(" + (-offs[k]) + "px)";
+      clip.style.height = Math.max(0, Math.min(H(), end - offs[k])) + "px";
+      clip.scrollTop = 0; view.scrollTop = 0;
+      flow.classList.remove("sl-in"); void flow.offsetWidth; flow.classList.add("sl-in");
+      if (bar && bar._upd) bar._upd(k, offs.length);
+    }
+    function at(y) { var j = 0; for (var i = 0; i < offs.length; i++) if (offs[i] <= y) j = i; return j; }
+    function offsetOf(node) { return node.getBoundingClientRect().top - flow.getBoundingClientRect().top; }
+    function layout(toEnd) {
+      view.style.setProperty("--stageH", H() + "px");
+      compute(); k = toEnd ? offs.length - 1 : 0; apply();
+      if (window.ResizeObserver) {
+        ro = new ResizeObserver(function () { cancelAnimationFrame(pend); pend = requestAnimationFrame(function () { relayout(); }); });
+        ro.observe(flow);
+      }
+    }
+    function relayout(node) {
+      if (!flow) return;
+      var keep = node ? offsetOf(node) : offs[k];
+      view.style.setProperty("--stageH", H() + "px");
+      compute(); k = at(keep); apply();
+    }
+    return {
+      mount: mount, layout: layout, relayout: relayout,
+      show: function (node) { relayout(node); },
+      next: function () { if (k < offs.length - 1) { k++; apply(); return true; } return false; },
+      prev: function () { if (k > 0) { k--; apply(); return true; } return false; },
+      flowEl: function () { return flow; }
+    };
+  })();
+
   /* ------------------------------------------------------------------
      9. التنقل والتشغيل · Navigation and boot
      ------------------------------------------------------------------ */
@@ -671,19 +785,22 @@
              : p.kind === "unittest" ? unitTestView(p)
              : p.kind === "test" ? testView()
              : closingView();
-    view.appendChild(node);
-    if (p.kind !== "cover") view.appendChild(pager());
+    SL.mount(node, pager());
     document.getElementById("crumb").textContent = C.shortName + "  ·  " + p.title;
     refreshSide();
     window.scrollTo(0, 0);
     var h = view.querySelector("h1");
     if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
     showProblems();
+    var toEnd = goEnd; goEnd = false;
+    SL.layout(toEnd);
   }
 
   // go: ينتقل إلى الصفحة i. فتح صفحة محتوى متاحة يعني إكمالها.
-  function go(i) {
+  var goEnd = false;
+  function go(i, toEnd) {
     if (i < 0 || i >= pages.length) return;
+    goEnd = !!toEnd;
     cur = i;
     if (pages[i].kind === "lesson" && !lockReason(i)) visited[i] = 1;
     save();
@@ -714,8 +831,30 @@
       if (e.target && /input|textarea/i.test(e.target.tagName)) return;
       if (e.altKey && e.key === "ArrowLeft") go(cur + 1);
       if (e.altKey && e.key === "ArrowRight") go(cur - 1);
+      if (!e.altKey && !e.ctrlKey && !e.metaKey && /^(ArrowLeft|ArrowRight|PageDown|PageUp)$/.test(e.key)) {
+        var b = document.querySelector("#slideBar .sl-bar");
+        if (!b) return;
+        var fwd = e.key === "ArrowLeft" || e.key === "PageDown";
+        var t = b.querySelectorAll("button")[fwd ? 1 : 0];
+        if (t && t.style.visibility !== "hidden" && !t.disabled) { e.preventDefault(); t.click(); }
+      }
       if (e.key === "Escape") closeSide();
     });
+    document.documentElement.classList.add("slides");
+    var sb = el("div", { id: "slideBar" }); view.parentNode.insertBefore(sb, view.nextSibling);
+    var rt = 0;
+    window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { SL.relayout(); }, 120); });
+    // سحب باللمس على الجوال: إلى اليمين للتالي، وإلى اليسار للسابق
+    var tx = null, ty = null;
+    view.addEventListener("touchstart", function (e) { if (e.touches.length === 1) { tx = e.touches[0].clientX; ty = e.touches[0].clientY; } }, { passive: true });
+    view.addEventListener("touchend", function (e) {
+      if (tx === null) return;
+      var dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; tx = null;
+      if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      var b = document.querySelector("#slideBar .sl-bar"); if (!b) return;
+      var t = b.querySelectorAll("button")[dx > 0 ? 1 : 0];
+      if (t && t.style.visibility !== "hidden" && !t.disabled) t.click();
+    }, { passive: true });
     cur = 0;
     render();
     if (S.available && test.p && S.status() !== "passed") { S.setStatus("passed"); S.commit(); }
@@ -801,6 +940,6 @@
         "<p>سجل SCORM:</p><pre>" + esc((S.log || []).slice(-15).join("\n")) + "</pre>";
     }
     box.innerHTML = h;
-    view.insertBefore(box, view.firstChild);
+    var fl = SL.flowEl() || view; fl.insertBefore(box, fl.firstChild);
   }
 })();

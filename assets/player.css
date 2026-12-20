@@ -326,3 +326,26 @@ h1[tabindex="-1"]:focus{outline:none}
 .unit-video .uv-dur { color: var(--quiet); font-size: 14px; }
 .unit-video video { display: block; width: 100%; aspect-ratio: 16 / 9; height: auto; background: #0b4f63; border-radius: 0 0 0 18px; }
 .unit-video .uv-note { margin: 12px 2px 0; color: var(--quiet); font-size: 14.5px; line-height: 1.7; }
+
+/* ===== عرض الشرائح · الإصدار 2.4: لا تمرير، التالي والسابق فقط ===== */
+html.slides, html.slides body { height: 100%; overflow: hidden; }
+.slides #app { height: 100vh; height: 100dvh; min-height: 0; }
+.slides #main { height: 100vh; height: 100dvh; overflow: hidden; }
+.slides .topbar { position: relative; flex: none; }
+.slides #view { flex: 1; min-height: 0; padding: 0; overflow: hidden; position: relative; }
+.slides .sl-clip { overflow: hidden; position: relative; }
+.slides .sl-flow { padding: 40px 28px 0; }
+.slides .sl-flow.sl-in { animation: slIn .28s var(--ease); }
+@keyframes slIn { from { opacity: .35; } to { opacity: 1; } }
+.slides .cover { margin: -40px -28px 0; min-height: var(--stageH, calc(100vh - 130px)); }
+.slides .foot { display: none; }
+#slideBar { flex: none; border-top: 1px solid var(--line); background: #fff; }
+#slideBar .sl-bar { max-width: 760px; margin: 0 auto; padding: 12px 28px; border-top: 0; align-items: center; }
+.sl-count { color: var(--quiet); font-size: 14px; font-variant-numeric: tabular-nums; min-width: 64px; text-align: center; }
+.slides .unit-video video { max-height: calc(var(--stageH, 70vh) - 150px); width: auto; max-width: 100%; margin: 0 auto; }
+@media (max-width: 980px) {
+  .slides .sl-flow { padding: 24px 18px 0; }
+  .slides .cover { margin: -24px -18px 0; }
+  #slideBar .sl-bar { padding: 10px 16px; }
+}
+@media print { #slideBar { display: none; } html.slides, html.slides body, .slides #main, .slides #app { height: auto; overflow: visible; } }
