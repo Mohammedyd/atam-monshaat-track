@@ -709,6 +709,11 @@
       each(flow.querySelectorAll("img,video,iframe,svg,.cards .card,tr,.unit-video,.callout-label,.uv-head,.callout,.activity,table,.facts,.seq,.test-intro,.test-q,.result,.fb,.notice,.lesson-head"), function (e) {
         var r = e.getBoundingClientRect(); if (r.height > 0 && r.height < H() - 20) ln.push([r.top - base, r.bottom - base]);
       });
+      // عداد البطاقات يبقى مع آخر صف من البطاقات
+      each(flow.querySelectorAll(".activity"), function (a) {
+        var cs = a.querySelectorAll(".card"), ct = a.querySelector(".act-count");
+        if (cs.length && ct) { var r1 = cs[cs.length - 1].getBoundingClientRect(), r2 = ct.getBoundingClientRect(); if (r2.height) ln.push([r1.top - base, r2.bottom - base]); }
+      });
       // الفقرات والبنود القصيرة لا تنقسم
       each(flow.querySelectorAll(".content p,.content li,.callout-body p,.activity p"), function (e) {
         var r = e.getBoundingClientRect(); if (r.height > 0 && r.height < H() * 0.35) ln.push([r.top - base, r.bottom - base]);

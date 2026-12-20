@@ -367,3 +367,7 @@ html.slides table.data-table{min-width:0}
   html.slides table.data-table{font-size:13.5px;line-height:1.65}
   html.slides .data-table th,html.slides .data-table td{padding:9px 8px;overflow-wrap:anywhere}
 }
+
+/* عرض الشرائح: النشاط بلا إطار خارجي حتى لا يظهر مقصوصاً إذا امتد على شريحتين */
+html.slides .activity{background:none;border:0;border-radius:0;padding:0;margin-top:8px}
+html.slides .activity h3{border-right:4px solid var(--green);padding-right:12px}
