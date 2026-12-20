@@ -10,7 +10,7 @@
 
    What this file does:
      Reads the course from data/course.js and builds the pages in order:
-       cover → intro → pre-test → (unit → end-of-unit test) × N
+       cover → intro → pre-test → (unit + activity → end-of-unit test, 3 attempts) × N, units unlock in order
        → workshops, summary → post-test → closing.
      Only the post-test score is reported to the LMS.
 
@@ -67,9 +67,17 @@
     toFirstUnit: "ابدأ الوحدة الأولى",
     // اختبار نهاية الوحدة
     unitTestTitle: "اختبار نهاية الوحدة",
-    unitTestIntro: "اختبار قصير للمراجعة، لا يُحتسب في نتيجة البرنامج. أجب عن الأسئلة كلها ثم سلّم. تكتمل الوحدة عندما تصح الإجابات كلها، ويمكنك الإعادة دون حد.",
-    unitPassed: "أحسنت. صحت إجاباتك كلها واكتملت الوحدة.",
-    unitRetry: "بعض الإجابات غير صحيحة. راجع الشرح تحت كل سؤال، ثم أعد الاختبار.",
+    unitTestIntro: "اختبار قصير على هذه الوحدة. أجب عن الأسئلة كلها ثم سلّم. تُفتح الوحدة التالية بعد اجتيازه، وتُحتسب أعلى درجة لك فيه ضمن الدرجة النهائية.",
+    unitPassed: "أحسنت، اجتزت اختبار الوحدة.",
+    unitPassedNext: "تُفتح لك الآن الخطوة التالية في البرنامج.",
+    unitRetry: "لم تبلغ درجة النجاح",
+    unitRetryNote: "راجع الشرح تحت كل سؤال، ثم أعد المحاولة.",
+    unitExhausted: "استنفدت المحاولات الثلاث",
+    unitExhaustedNote: "ارجع إلى بداية الوحدة وراجعها، ثم تُتاح لك ثلاث محاولات جديدة.",
+    backToUnit: "العودة إلى بداية الوحدة",
+    attemptsLeft: "المحاولات المتبقية: ",
+    unitPassMark: "النجاح من ",
+    bestScore: "أعلى درجة: ",
     unitShort: "اختبار ",
     // الاختبار البعدي
     passedNow: "اجتزت الاختبار",
@@ -77,10 +85,28 @@
     failed: "لم تبلغ درجة النجاح",
     passedNote: "سُجّل اجتيازك في المنصة. يمكنك مراجعة الإجابات أو إعادة الاختبار دون أن يتأثر اجتيازك.",
     failedNote: "راجع الشرح تحت كل سؤال، ثم أعد المحاولة.",
+    postExhausted: "استنفدت المحاولات الثلاث",
+    postExhaustedNote: "ارجع إلى بداية البرنامج وراجع الوحدات. يُفتح لك الاختبار البعدي بثلاث محاولات جديدة بعد فتح صفحات الوحدات من جديد.",
+    examExhaustedNote: "راجع البرامج الأربعة، ثم تُتاح لك ثلاث محاولات جديدة.",
+    backToStart: "العودة إلى بداية البرنامج",
+    postScore: "درجة الاختبار البعدي: ",
+    unitsScore: "متوسط اختبارات الوحدات: ",
+    finalScore: "الدرجة النهائية",
+    weightsNote: function (u, t) { return "الدرجة النهائية = " + u + "% من متوسط اختبارات الوحدات + " + t + "% من الاختبار البعدي."; },
+    // تسلسل البرنامج والنشاط التفاعلي
+    seqTitle: "تسلسل البرنامج",
+    seqRule: "تُدرس الوحدات بالترتيب. لا تُفتح الوحدة التالية إلا بعد اجتياز اختبار الوحدة التي قبلها.",
+    seqWork: "الورش والملخص",
+    seqWithTest: " واختبارها",
+    flipHint: "اضغط البطاقة لقلبها",
+    flipped: "البطاقات التي قلبتها: ",
+    sideHide: "إخفاء المحتويات",
+    sideShow: "إظهار المحتويات",
     // الإقفال
     lockedTitle: "هذه الصفحة غير متاحة بعد",
     lockPre: "تُفتح الوحدات بعد تسليم الاختبار القبلي.",
-    lockUnitTest: "يُفتح هذا الاختبار بعد فتح صفحة الوحدة.",
+    lockUnitTest: "يُفتح هذا الاختبار بعد مراجعة صفحة الوحدة.",
+    lockPrevUnit: "تُفتح هذه الصفحة بعد اجتياز اختبار الوحدة السابقة.",
     lockPost: "يُفتح الاختبار البعدي بعد فتح كل صفحات البرنامج واجتياز اختبارات الوحدات. المتبقي: ",
     goRequired: "انتقل إلى الخطوة المطلوبة",
     steps: " خطوات",
@@ -93,6 +119,7 @@
   };
 
   var LETTERS = ["أ", "ب", "ج", "د", "هـ", "و"];   // حروف الخيارات بالترتيب
+  var ORD = ["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة", "التاسعة", "العاشرة"];
 
   /* صياغة الأعداد بالعربية. Arabic count wording. */
   function arCount(n, one, two, few, many) {
@@ -137,6 +164,14 @@
   pages.push({ kind: "test", title: C.test.title });
   pages.push({ kind: "closing", title: TEXT.closingPage });
 
+  // قواعد الاختبارات من data/course.js (rules)، وإلا القيم الافتراضية.
+  var RULES = C.rules || {};
+  var ATTEMPTS = RULES.attempts || 3;            // عدد المحاولات في كل جولة
+  var UNIT_PASS = RULES.unitPass || 60;          // درجة النجاح في اختبار الوحدة
+  var unitItems = items.filter(function (it) { return it.unitTest && it.unitTest.length; });
+  var UW = unitItems.length ? (RULES.unitWeight != null ? RULES.unitWeight : 30) : 0;   // وزن اختبارات الوحدات
+  var PW = unitItems.length ? (RULES.postWeight != null ? RULES.postWeight : 70) : 100; // وزن الاختبار البعدي
+
   function idxOf(kind) { for (var i = 0; i < pages.length; i++) if (pages[i].kind === kind) return i; return -1; }
   var preIdx = idxOf("pretest");
   var testIdx = idxOf("test");
@@ -145,8 +180,9 @@
   // حالة المتدرب
   var visited = {};                         // صفحات المحتوى المفتوحة: {رقم الصفحة: 1}
   var pre = { s: null, d: false };          // الاختبار القبلي: s الدرجة، d سُلّم؟
-  var ut = {};                              // اختبارات الوحدات المجتازة: {معرّف الوحدة: 1}
-  var test = { s: null, p: false, a: 0 };   // الاختبار البعدي: s آخر درجة، p اجتاز؟، a المحاولات
+  var ut = {};                              // اختبارات الوحدات: {معرّف الوحدة: {p اجتاز؟، b أعلى درجة، a محاولات الجولة الحالية}}
+  var test = { s: null, p: false, a: 0, r: 0, f: null, bf: null };   // البعدي: s آخر درجة، p اجتاز؟، a كل المحاولات، r محاولات الجولة، f آخر درجة نهائية، bf أعلى درجة نهائية
+  var flips = {};                           // بطاقات النشاط التي قُلبت (للعرض فقط)
   var cur = 0;                              // الصفحة المعروضة الآن
   var view;                                 // العنصر #view
 
@@ -171,10 +207,10 @@
   /* ------------------------------------------------------------------
      3. الحفظ والاستئناف · Save and resume
      يُحفظ في المنصة (cmi.suspend_data) وفي المتصفح احتياطاً، بهذا الشكل:
-     {"v":[صفحات مفتوحة], "q":{s,d}, "u":[وحدات مجتازة], "t":{s,p,a}, "l":الصفحة}
+     {"v":[صفحات مفتوحة], "q":{s,d}, "u":{وحدة:{p,b,a}}, "t":{s,p,a,r,f,bf}, "l":الصفحة}
      ------------------------------------------------------------------ */
   function save() {
-    var data = JSON.stringify({ v: Object.keys(visited).map(Number), q: pre, u: Object.keys(ut), t: test, l: cur });
+    var data = JSON.stringify({ v: Object.keys(visited).map(Number), q: pre, u: ut, t: test, l: cur });
     try { localStorage.setItem("atam.v2." + C.id, data); } catch (e) {}
     if (S.available) { S.setSuspend(data); S.setLocation(String(cur)); S.commit(); }
   }
@@ -185,13 +221,23 @@
     try {
       var d = JSON.parse(raw);
       (d.v || []).forEach(function (i) { visited[i] = 1; });
-      (d.u || []).forEach(function (id) { ut[id] = 1; });
+      if (d.u && d.u.length !== undefined) d.u.forEach(function (id) { ut[id] = { p: 1, b: 100, a: 0 }; });   // صيغة الإصدار 2.0
+      else if (d.u) ut = d.u;
       if (d.q) pre = d.q;
-      if (d.t) test = d.t;
+      if (d.t) { test = d.t; if (test.r == null) test.r = 0; }
     } catch (e) {
       if (window.console) console.warn("[ATAM] Saved progress could not be read and was ignored.", e);
     }
   }
+
+  function U(id) { return ut[id] || (ut[id] = { p: 0, b: 0, a: 0 }); }
+  function unitsAvg() {
+    if (!unitItems.length) return 0;
+    var t = 0; unitItems.forEach(function (it) { t += ut[it.id] ? ut[it.id].b : 0; });
+    return Math.round(t / unitItems.length);
+  }
+  function finalOf(post) { return Math.round((UW * unitsAvg() + PW * post) / (UW + PW)); }
+  function lessonIdxOf(item) { for (var i = 0; i < pages.length; i++) if (pages[i].kind === "lesson" && pages[i].item === item) return i; return -1; }
 
   /* ------------------------------------------------------------------
      4. القائمة الجانبية · Sidebar
@@ -204,6 +250,10 @@
     pages.forEach(function (p, i) {
       if (p.kind === "test") toc.appendChild(el("li", { class: "sep", "aria-hidden": "true" }, TEXT.assessment));
       if (p.kind === "closing") return;
+      if (p.kind === "lesson" && p.item.unitTest && p.item.unitTest.length) {
+        var k = unitItems.indexOf(p.item);
+        toc.appendChild(el("li", { class: "sep unit-sep", "aria-hidden": "true" }, TEXT.unit + (ORD[k] || k + 1)));
+      }
       var um = p.kind === "lesson" ? /^الوحدة\s*(\d+)\s*:\s*/.exec(p.title) : null;
       var label = p.kind === "test" || p.kind === "pretest" ? "✓" : um ? two(+um[1]) : "·";
       var shown = um ? p.title.slice(um[0].length) : p.title;
@@ -223,7 +273,7 @@
     if (p.kind === "cover") return cur > 0;
     if (p.kind === "lesson") return !!visited[i];
     if (p.kind === "pretest") return !!pre.d;
-    if (p.kind === "unittest") return !!ut[p.item.id];
+    if (p.kind === "unittest") return !!(ut[p.item.id] && ut[p.item.id].p);
     if (p.kind === "test") return !!test.p;
     return false;
   }
@@ -323,7 +373,7 @@
      ------------------------------------------------------------------ */
   function head(eyebrow, title) {
     var h = el("header", { class: "lesson-head" });
-    h.appendChild(el("span", { class: "eyebrow" }, esc(eyebrow)));
+    if (eyebrow) h.appendChild(el("span", { class: "eyebrow" }, esc(eyebrow)));
     h.appendChild(el("h1", null, esc(title)));
     return h;
   }
@@ -355,11 +405,53 @@
       go(started ? nextStep() : 1);
     }));
     inn.appendChild(row);
+    if (unitItems.length) inn.appendChild(seqView());
     inn.appendChild(el("div", { class: "content", style: "margin-top:36px;max-width:680px" }, C.welcomeHtml));
     inn.appendChild(el("div", { class: "partner" },
       '<img src="../assets/img/atam-wordmark-white.png" alt="atam"><span>·</span><span>' + TEXT.partnerLine + "</span>"));
     c.appendChild(inn);
     return c;
+  }
+
+  // تسلسل البرنامج على صفحة البداية: القبلي، ثم الوحدات بالترتيب، ثم الورش والبعدي.
+  function seqView() {
+    var box = el("div", { class: "seq" });
+    box.appendChild(el("b", null, TEXT.seqTitle));
+    var ol = el("ol");
+    if (hasPre) ol.appendChild(el("li", null, esc(TEXT.preTitleShort)));
+    unitItems.forEach(function (it, k) {
+      var done = ut[it.id] && ut[it.id].p;
+      ol.appendChild(el("li", done ? { class: "done" } : null, TEXT.unit + (ORD[k] || k + 1) + TEXT.seqWithTest));
+    });
+    ol.appendChild(el("li", null, TEXT.seqWork));
+    ol.appendChild(el("li", test.p ? { class: "done" } : null, esc(C.test.title.replace(/ للبرنامج.*$/, ""))));
+    box.appendChild(ol);
+    box.appendChild(el("p", null, TEXT.seqRule));
+    return box;
+  }
+
+  // النشاط التفاعلي في آخر الوحدة: بطاقات تُقلب، ولا يُحتسب في الدرجة.
+  function activityView(it) {
+    var a = it.activity, sec = el("section", { class: "activity" });
+    sec.appendChild(el("h3", null, esc(a.title)));
+    if (a.intro) sec.appendChild(el("p", { class: "act-intro" }, esc(a.intro)));
+    var grid = el("div", { class: "cards" });
+    var cnt = el("p", { class: "act-count", role: "status" });
+    var seen = flips[it.id] || (flips[it.id] = {});
+    function upd() { cnt.textContent = TEXT.flipped + Object.keys(seen).length + TEXT.of + a.cards.length; }
+    a.cards.forEach(function (c, k) {
+      var b = el("button", { type: "button", class: "card", "aria-pressed": "false" },
+        '<span class="face front"><span class="n">' + (k + 1) + '</span><span class="f">' + esc(c.f) + '</span><span class="hint">' + TEXT.flipHint + '</span></span>' +
+        '<span class="face back">' + esc(c.b) + "</span>");
+      b.addEventListener("click", function () {
+        var on = b.getAttribute("aria-pressed") !== "true";
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+        if (on) { seen[k] = 1; upd(); }
+      });
+      grid.appendChild(b);
+    });
+    sec.appendChild(grid); upd(); sec.appendChild(cnt);
+    return sec;
   }
 
   // صفحة محتوى: item.html، وأسئلة الورش item.quizzes مكان @@QUIZ0@@ و@@QUIZ1@@ ...
@@ -377,6 +469,7 @@
     });
     each(body.querySelectorAll("a[href^='http']"), function (a) { a.target = "_blank"; a.rel = "noopener"; });
     w.appendChild(body);
+    if (p.item.activity && p.item.activity.cards && p.item.activity.cards.length) w.appendChild(activityView(p.item));
     return w;
   }
 
@@ -402,7 +495,7 @@
 
   function lockedView(reason) {
     var w = el("section", { class: "page" });
-    w.appendChild(head(TEXT.assessment, TEXT.lockedTitle));
+    w.appendChild(head("", TEXT.lockedTitle));
     w.appendChild(el("div", { class: "test-intro" }, "<p style='margin:0'>" + esc(reason) + "</p>"));
     w.appendChild(btn(TEXT.goRequired, "primary", function () { go(nextStep()); }));
     return w;
@@ -414,7 +507,7 @@
   // 7أ. الاختبار القبلي: يُسلَّم مرة واحدة، تظهر الدرجة فقط، ولا يُرسل للمنصة.
   function preView() {
     var w = el("section", { class: "page" });
-    w.appendChild(head(TEXT.assessment, C.preTest.title));
+    w.appendChild(head("", C.preTest.title));
     if (pre.d) {
       w.appendChild(el("div", { class: "result pass" }, "<div class='score'>" + pre.s + "<small>%</small></div><div><h2>" +
         TEXT.preDone + pre.s + "%</h2><p>" + TEXT.preNote + "</p></div>"));
@@ -430,66 +523,105 @@
     return w;
   }
 
-  // 7ب. اختبار نهاية الوحدة: تظهر الإجابات بعد التسليم، ويكتمل عند صحة الكل.
+  // 7ب. اختبار نهاية الوحدة: ثلاث محاولات في كل جولة، والنجاح من UNIT_PASS.
+  // عند الاجتياز تُفتح الخطوة التالية. بعد ثلاث محاولات غير ناجحة يعود المتدرب إلى بداية الوحدة.
   function unitTestView(p) {
-    var it = p.item;
+    var it = p.item, u = U(it.id);
     var w = el("section", { class: "page" });
     var um = /^الوحدة\s*(\d+)/.exec(it.title);
     w.appendChild(head(C.shortName + " · " + (um ? TEXT.unit + two(+um[1]) : ""), TEXT.unitTestTitle + ": " + it.title.replace(/^الوحدة\s*\d+\s*:\s*/, "")));
-    w.appendChild(el("div", { class: "test-intro" }, "<p style='margin:0 0 6px'>" + TEXT.unitTestIntro + "</p><p class='meta'>" + arQ(it.unitTest.length) + "</p>"));
-    if (ut[it.id]) w.appendChild(el("p", { class: "notice ok" }, TEXT.unitPassed));
+    function metaTxt() {
+      return arQ(it.unitTest.length) + " · " + TEXT.unitPassMark + UNIT_PASS + "%" +
+        (u.p ? " · " + TEXT.bestScore + u.b + "%" : " · " + TEXT.attemptsLeft + (ATTEMPTS - u.a) + TEXT.of + ATTEMPTS);
+    }
+    var intro = el("div", { class: "test-intro" }, "<p style='margin:0 0 6px'>" + TEXT.unitTestIntro + "</p><p class='meta'>" + metaTxt() + "</p>");
+    w.appendChild(intro);
+    if (u.p) w.appendChild(el("p", { class: "notice ok" }, TEXT.unitPassed + " " + TEXT.bestScore + u.b + "%"));
     w.appendChild(quizBlock(it.unitTest, function (right, total, nodes, wrap, list) {
       nodes.forEach(function (n) { n._reveal(true); });
-      var all = right === total;
-      if (all) ut[it.id] = 1;
+      var score = Math.round(right / total * 100), passed = score >= UNIT_PASS, wasPassed = !!u.p;
+      u.b = Math.max(u.b || 0, score);
+      var exhausted = false;
+      if (passed) { u.p = 1; u.a = 0; }
+      else if (!wasPassed) {
+        u.a += 1;
+        if (u.a >= ATTEMPTS) { exhausted = true; u.a = 0; delete visited[lessonIdxOf(it)]; }
+      }
       save(); refreshSide();
-      var msg = el("div", { class: "result " + (all ? "pass" : "fail"), role: "status" },
-        "<div class='score'>" + right + "<small>/" + total + "</small></div><div><h2>" + (all ? TEXT.unitPassed : TEXT.unitRetry) + "</h2></div>");
+      intro.querySelector(".meta").textContent = metaTxt();
+      var title = passed ? TEXT.unitPassed : exhausted ? TEXT.unitExhausted : TEXT.unitRetry;
+      var note = passed ? TEXT.unitPassedNext : exhausted ? TEXT.unitExhaustedNote
+        : wasPassed ? TEXT.unitRetryNote : TEXT.unitRetryNote + " " + TEXT.attemptsLeft + (ATTEMPTS - u.a) + TEXT.of + ATTEMPTS + ".";
+      var msg = el("div", { class: "result " + (passed ? "pass" : "fail"), role: "status" },
+        "<div class='score'>" + score + "<small>%</small></div><div><h2>" + title + "</h2><p>" + note + "</p></div>");
       wrap.insertBefore(msg, list);
       var row = el("div", { class: "row", style: "display:flex;gap:12px;margin:0 0 20px" });
-      if (all) row.appendChild(btn(TEXT.next + ' <span class="arr">←</span>', "primary", function () { go(cur + 1); }));
-      else row.appendChild(btn(TEXT.retryTest, "primary", render));
+      if (passed || wasPassed) row.appendChild(btn(TEXT.next + ' <span class="arr">←</span>', "primary", function () { go(cur + 1); }));
+      if (exhausted) row.appendChild(btn(TEXT.backToUnit + ' <span class="arr">←</span>', "primary", function () { go(lessonIdxOf(it)); }));
+      else if (!passed) row.appendChild(btn(TEXT.retryTest, wasPassed ? "" : "primary", render));
       wrap.insertBefore(row, list);
       msg.scrollIntoView({ behavior: "smooth", block: "start" });
     }));
     return w;
   }
 
-  // 7ج. الاختبار البعدي: الدرجة = الصحيح ÷ عدد الأسئلة × 100.
-  // يُرسل للمنصة: cmi.core.score.raw، و lesson_status = passed عند الاجتياز و incomplete قبله.
+  // 7ج. الاختبار البعدي: ثلاث محاولات في كل جولة.
+  // الدرجة النهائية = UW% من متوسط أعلى درجات اختبارات الوحدات + PW% من درجة البعدي، والنجاح من passMark.
+  // يُرسل للمنصة: cmi.core.score.raw = أعلى درجة نهائية، و lesson_status = passed عند الاجتياز و incomplete قبله.
+  // بعد ثلاث محاولات غير ناجحة: تُغلق صفحات الوحدات (تُراجع من جديد) ويعود المتدرب إلى بداية البرنامج.
+  function postMeta() {
+    return arQ(C.test.questions.length) + " · " + TEXT.passMark + " " + C.test.passMark + "%" +
+      (test.p ? "" : " · " + TEXT.attemptsLeft + (ATTEMPTS - test.r) + TEXT.of + ATTEMPTS) +
+      (test.f != null ? " · " + TEXT.lastScore + test.f + "%" : "");
+  }
   function testView() {
     var w = el("section", { class: "page" });
-    w.appendChild(head(TEXT.assessment, C.test.title));
+    w.appendChild(head("", C.test.title));
     var pm = C.test.passMark;
     w.appendChild(el("div", { class: "test-intro" },
-      "<p style='margin:0 0 6px'>" + esc(C.test.instructions) + "</p><p class='meta'>" +
-      arQ(C.test.questions.length) + " · " + TEXT.passMark + " " + pm + "% · " + TEXT.attempts + test.a +
-      (test.s != null ? " · " + TEXT.lastScore + test.s + "%" : "") + "</p>"));
-    if (test.p) w.appendChild(resultBox(test.s, true, true));
+      "<p style='margin:0 0 6px'>" + esc(C.test.instructions) + "</p>" +
+      (UW ? "<p style='margin:0 0 6px'>" + TEXT.weightsNote(UW, PW) + "</p>" : "") +
+      "<p class='meta'>" + postMeta() + "</p>"));
+    if (test.p) w.appendChild(resultBox(test.bf, test.s, true, true, false));
     w.appendChild(quizBlock(C.test.questions, function (right, total, nodes, wrap, list) {
       var score = Math.round(right / total * 100);
-      var passed = score >= pm;
-      test.a += 1; test.s = score; test.p = test.p || passed;
+      var fin = finalOf(score);
+      var passed = fin >= pm, wasPassed = test.p;
+      test.a += 1; test.s = score; test.f = fin; test.bf = Math.max(test.bf || 0, fin); test.p = test.p || passed;
+      var exhausted = false;
+      if (!passed && !wasPassed) {
+        test.r += 1;
+        if (test.r >= ATTEMPTS) {
+          exhausted = true; test.r = 0;
+          pages.forEach(function (pg, i) { if (pg.kind === "lesson") delete visited[i]; });
+        }
+      }
+      if (passed) test.r = 0;
       nodes.forEach(function (n) { n._reveal(true); });
-      if (S.available) { S.setScore(score); S.setStatus(test.p ? "passed" : "incomplete"); }
+      if (S.available) { S.setScore(test.bf); S.setStatus(test.p ? "passed" : "incomplete"); }
       save(); refreshSide();
-      var res = resultBox(score, passed, false);
+      var mt = w.querySelector(".test-intro .meta"); if (mt) mt.textContent = postMeta();
+      var res = resultBox(fin, score, passed, false, exhausted);
       wrap.insertBefore(res, list);
       var row = el("div", { class: "row", style: "display:flex;gap:12px;margin:0 0 20px" });
-      if (!passed) row.appendChild(btn(TEXT.retryTest, "primary", render));
-      else row.appendChild(btn(TEXT.toClosing + ' <span class="arr">←</span>', "primary", function () { go(closeIdx); }));
+      if (passed || wasPassed) row.appendChild(btn(TEXT.toClosing + ' <span class="arr">←</span>', "primary", function () { go(closeIdx); }));
+      else if (exhausted) row.appendChild(btn(TEXT.backToStart + ' <span class="arr">←</span>', "primary", function () { go(unitItems.length ? lessonIdxOf(unitItems[0]) : 0); }));
+      else row.appendChild(btn(TEXT.retryTest, "primary", render));
       wrap.insertBefore(row, list);
       res.scrollIntoView({ behavior: "smooth", block: "start" });
     }));
     return w;
   }
 
-  function resultBox(score, passed, previous) {
+  function resultBox(fin, post, passed, previous, exhausted) {
     var r = el("div", { class: "result " + (passed ? "pass" : "fail"), role: "status" });
-    r.appendChild(el("div", { class: "score" }, score + "<small>%</small>"));
-    var title = passed ? (previous ? TEXT.passedBefore : TEXT.passedNow) : TEXT.failed;
-    var note = passed ? TEXT.passedNote : TEXT.passMark + " " + C.test.passMark + "%. " + TEXT.failedNote;
-    r.appendChild(el("div", null, "<h2>" + title + "</h2><p>" + note + "</p>"));
+    r.appendChild(el("div", { class: "score" }, fin + "<small>%</small>"));
+    var title = passed ? (previous ? TEXT.passedBefore : TEXT.passedNow) : exhausted ? TEXT.postExhausted : TEXT.failed;
+    var note = passed ? TEXT.passedNote
+      : exhausted ? (unitItems.length ? TEXT.postExhaustedNote : TEXT.examExhaustedNote)
+      : TEXT.passMark + " " + C.test.passMark + "%. " + TEXT.failedNote + " " + TEXT.attemptsLeft + (ATTEMPTS - test.r) + TEXT.of + ATTEMPTS + ".";
+    var parts = UW && post != null ? "<p class='meta'>" + TEXT.finalScore + " · " + TEXT.postScore + post + "% · " + TEXT.unitsScore + unitsAvg() + "%</p>" : "";
+    r.appendChild(el("div", null, "<h2>" + title + "</h2><p>" + note + "</p>" + parts));
     return r;
   }
 
@@ -508,10 +640,11 @@
     var p = pages[i];
     if (p.kind === "cover" || p.kind === "closing") return "";
     if (preIdx >= 0 && i > preIdx && !pre.d) return TEXT.lockPre;
-    if (p.kind === "unittest") {
-      var li = pages.indexOf(pages.filter(function (x) { return x.kind === "lesson" && x.item === p.item; })[0]);
-      if (!visited[li]) return TEXT.lockUnitTest;
+    // الوحدات بالترتيب: كل صفحة بعد اختبار وحدة لم يُجتز تبقى مقفلة.
+    for (var j = 1; j < i; j++) {
+      if (pages[j].kind === "unittest" && !(ut[pages[j].item.id] && ut[pages[j].item.id].p)) return TEXT.lockPrevUnit;
     }
+    if (p.kind === "unittest" && !visited[lessonIdxOf(p.item)]) return TEXT.lockUnitTest;
     if (p.kind === "test") {
       var r = remainingBeforePost();
       if (r) return TEXT.lockPost + r + ".";
@@ -563,7 +696,18 @@
     view = document.getElementById("view");
     load();
     buildSide();
-    document.getElementById("menuBtn").addEventListener("click", openSide);
+    // زر المحتويات: يفتح القائمة في الجوال، ويخفيها أو يظهرها في الشاشات الكبيرة.
+    var mb = document.getElementById("menuBtn");
+    try { if (localStorage.getItem("atam.sideOff") === "1") document.body.classList.add("side-off"); } catch (e) {}
+    function wide() { return window.matchMedia && window.matchMedia("(min-width: 981px)").matches; }
+    function mbLabel() { mb.setAttribute("aria-label", wide() && document.body.classList.contains("side-off") ? TEXT.sideShow : TEXT.sideHide); }
+    mbLabel();
+    mb.addEventListener("click", function () {
+      if (!wide()) { openSide(); return; }
+      var off = document.body.classList.toggle("side-off");
+      try { localStorage.setItem("atam.sideOff", off ? "1" : "0"); } catch (e) {}
+      mbLabel();
+    });
     document.getElementById("scrim").addEventListener("click", closeSide);
     document.getElementById("tocBtn").addEventListener("click", function () { go(0); });
     document.addEventListener("keydown", function (e) {
@@ -602,6 +746,8 @@
     need(C.id, "id البرنامج فارغ");
     need(typeof C.test.passMark === "number" && C.test.passMark > 0 && C.test.passMark <= 100, "test.passMark يجب أن يكون رقماً بين 1 و100");
     need(C.test.questions && C.test.questions.length, "الاختبار بلا أسئلة (test.questions)");
+    need(ATTEMPTS >= 1 && UNIT_PASS > 0 && UNIT_PASS <= 100, "rules: attempts وunitPass غير صالحة");
+    need(UW + PW > 0, "rules: مجموع unitWeight وpostWeight يجب أن يكون أكبر من صفر");
     var units = 0;
     items.forEach(function (it, i) {
       var where = "الصفحة " + (i + 1) + " «" + it.title + "»";
@@ -619,6 +765,7 @@
         units++;
         need(it.unitTest.length >= 3 && it.unitTest.length <= 10, where + ": اختبار الوحدة يجب أن يكون من 3 إلى 10 أسئلة (الحالي " + it.unitTest.length + ")");
         it.unitTest.forEach(function (q, j) { checkQ(q, where + " اختبار الوحدة سؤال " + (j + 1)); });
+        if (it.activity) need(it.activity.cards && it.activity.cards.length >= 3, where + ": النشاط التفاعلي يحتاج 3 بطاقات على الأقل (activity.cards)");
       }
     });
     if (items.length) {
@@ -649,7 +796,7 @@
     if (DEBUG) {
       h += "<p>المنصة: " + (S.available ? "متصلة (SCORM 1.2)" : "غير متصلة، معاينة محلية") +
         " · الحالة: " + esc(S.status() || "-") + " · الدرجة: " + esc(S.get("cmi.core.score.raw") || "-") +
-        " · الصفحة: " + cur + " · القبلي: " + esc(JSON.stringify(pre)) + " · الوحدات المجتازة: " + Object.keys(ut).length +
+        " · الصفحة: " + cur + " · القبلي: " + esc(JSON.stringify(pre)) + " · الوحدات: " + esc(JSON.stringify(ut)) +
         " · البعدي: " + esc(JSON.stringify(test)) + "</p>" +
         "<p>سجل SCORM:</p><pre>" + esc((S.log || []).slice(-15).join("\n")) + "</pre>";
     }
