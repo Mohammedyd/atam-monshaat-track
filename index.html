@@ -34,6 +34,7 @@ section.block{padding:56px 0 8px}
 .chip.incomplete{border-color:var(--ink);color:var(--ink)}
 .card.exam{grid-column:1 / -1;border-right:4px solid var(--green);min-height:0}
 .card.locked .btn.primary{opacity:.45;pointer-events:none}
+.chip .lk{display:inline-block;width:12px;height:12px;margin-inline-end:6px;vertical-align:-1px;background:no-repeat center/12px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23899aa0'%3E%3Cpath d='M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zm-7-2a2 2 0 1 1 4 0v2h-4z'/%3E%3C/svg%3E")}
 .unlock{all:unset;cursor:pointer;font-size:13px;color:var(--steel);text-decoration:underline;text-underline-offset:4px}
 a.btn{text-decoration:none;display:inline-block}
 .checks{counter-reset:c;list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
@@ -92,13 +93,13 @@ a.btn{text-decoration:none;display:inline-block}
   var passed = progs.filter(function(m){ return lms(m.id)["cmi.core.lesson_status"] === "passed"; }).length;
   function card(m, isExam){
     var d = lms(m.id), st = d["cmi.core.lesson_status"] || "not attempted", sc = d["cmi.core.score.raw"];
-    var locked = isExam && passed < 4 && st !== "passed" && !OPEN;
+    var locked = false, lockIcon = isExam && passed < 4 && st !== "passed";
     var label = st === "passed" ? "مراجعة البرنامج" : (st === "incomplete" ? "متابعة" : "ابدأ");
     var el = document.createElement("article");
     el.className = "card" + (isExam ? " exam" : "") + (locked ? " locked" : "");
     el.innerHTML = '<div class="n">' + (isExam ? "التقييم الختامي" : "البرنامج " + m.num) + '</div>' +
       '<h3>' + esc(m.title) + '</h3><p>' + esc(m.tag) + '</p>' +
-      '<div class="foot2"><span class="chip ' + st + '">' + (locked ? "يُتاح بعد اجتياز البرامج الأربعة" : (ST[st] || st) + (sc ? " · " + sc + "%" : "")) + '</span>' +
+      '<div class="foot2"><span class="chip ' + st + '">' + (lockIcon ? '<span class="lk" aria-hidden="true"></span>يُتاح بعد اجتياز البرامج الأربعة' : (ST[st] || st) + (sc ? " · " + sc + "%" : "")) + '</span>' +
       '<span>' + (locked ? '' : '<a class="btn primary" href="' + m.key + '/' + (OPEN ? '?open=1' : '') + '">' + label + ' <span class="arr">←</span></a>') + '</span></div>';
     return el;
   }
