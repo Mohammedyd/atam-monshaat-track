@@ -383,7 +383,7 @@
     var prev = btn(TEXT.prev, "", function () { go(cur - 1); });
     prev.disabled = cur === 0;
     var next = btn(TEXT.next + ' <span class="arr">←</span>', "primary", function () { go(cur + 1); });
-    if (cur + 1 >= closeIdx || pages[cur].kind === "pretest" && !pre.d) next.style.visibility = "hidden";
+    if (cur + 1 >= closeIdx || pages[cur].kind === "pretest" && !pre.d && !DEMO_OPEN) next.style.visibility = "hidden";
     p.appendChild(prev); p.appendChild(next);
     return p;
   }
@@ -637,6 +637,7 @@
     });
     return n;
   }
+  var DEMO_OPEN = true;   // النسخة التجريبية على الموقع فقط، ولا يوجد في حزم SCORM
   function lockReason(i) {
     var p = pages[i];
     if (p.kind === "cover" || p.kind === "closing") return "";
@@ -664,7 +665,7 @@
   function render() {
     var p = pages[cur];
     view.innerHTML = "";
-    var reason = lockReason(cur);
+    var reason = DEMO_OPEN ? "" : lockReason(cur);   // النسخة التجريبية: الصفحة تُفتح والقفل يبقى في القائمة
     var node = reason ? lockedView(reason)
              : p.kind === "cover" ? coverView()
              : p.kind === "lesson" ? lessonView(p)

@@ -65,7 +65,7 @@
     }
     if (cid() === EXAM_ID) {
       var pending = PROGRAM_IDS.filter(function (id) { return statusOf(id) !== "passed"; });
-      if (pending.length && statusOf(EXAM_ID) !== "passed" && !/[?&]open=1/.test(location.search)) {
+      if (false && pending.length && statusOf(EXAM_ID) !== "passed") {   // النسخة التجريبية: الاختبار الختامي مفتوح
         var names = (window.ATAM_TRACK_NAMES || {});
         var g = document.createElement("div"); g.id = "examGate";
         g.innerHTML = '<div class="box"><h2>الاختبار الختامي يُتاح بعد البرامج الأربعة</h2>' +

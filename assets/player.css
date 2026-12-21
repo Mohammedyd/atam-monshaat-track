@@ -329,3 +329,6 @@ h1[tabindex="-1"]:focus{outline:none}
 
 /* 2.5: النتيجة لا تختفي تحت الشريط العلوي عند الانتقال إليها */
 .result,.notice{scroll-margin-top:84px}
+
+/* DEMO_OPEN: الصفحات المقفلة قابلة للفتح في النسخة التجريبية، وتبقى أيقونة القفل */
+#toc li.locked button{opacity:.72}
