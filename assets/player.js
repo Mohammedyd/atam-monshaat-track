@@ -71,7 +71,7 @@
     unitPassed: "أحسنت، اجتزت اختبار الوحدة.",
     unitPassedNext: "تُفتح لك الآن الخطوة التالية في البرنامج.",
     unitRetry: "لم تبلغ درجة النجاح",
-    unitRetryNote: "راجع الشرح تحت كل سؤال، ثم أعد المحاولة.",
+    unitRetryNote: "راجع الوحدة ثم أعد المحاولة. تظهر الإجابات الصحيحة وشرحها بعد اجتياز الاختبار.",
     unitExhausted: "استنفدت المحاولات الثلاث",
     unitExhaustedNote: "ارجع إلى بداية الوحدة وراجعها، ثم تُتاح لك ثلاث محاولات جديدة.",
     backToUnit: "العودة إلى بداية الوحدة",
@@ -84,7 +84,7 @@
     passedBefore: "سبق أن اجتزت هذا الاختبار",
     failed: "لم تبلغ درجة النجاح",
     passedNote: "سُجّل اجتيازك في المنصة. يمكنك مراجعة الإجابات أو إعادة الاختبار دون أن يتأثر اجتيازك.",
-    failedNote: "راجع الشرح تحت كل سؤال، ثم أعد المحاولة.",
+    failedNote: "راجع الوحدات ثم أعد المحاولة. تظهر الإجابات الصحيحة وشرحها بعد اجتياز الاختبار.",
     postExhausted: "استنفدت المحاولات الثلاث",
     postExhaustedNote: "ارجع إلى بداية البرنامج وراجع الوحدات. يُفتح لك الاختبار البعدي بثلاث محاولات جديدة بعد فتح صفحات الوحدات من جديد.",
     examExhaustedNote: "راجع البرامج الأربعة، ثم تُتاح لك ثلاث محاولات جديدة.",
@@ -379,24 +379,12 @@
   }
 
   function pager() {
-    var p = el("nav", { class: "pager sl-bar", "aria-label": "التنقل بين الصفحات" });
-    var isCover = pages[cur].kind === "cover";
-    var prev = btn(TEXT.prev, "", function () { if (!SL.prev()) go(cur - 1, true); });
-    var cnt = el("span", { class: "sl-count", "aria-live": "polite" });
-    var next = btn(TEXT.next + ' <span class="arr">←</span>', "primary", function () {
-      if (SL.next()) return;
-      if (isCover) { var started = Object.keys(visited).length > 0 || pre.d || test.a > 0; go(started ? nextStep() : 1); }
-      else go(cur + 1);
-    });
-    p._upd = function (k, n) {
-      prev.disabled = cur === 0 && k === 0;
-      prev.style.visibility = prev.disabled ? "hidden" : "visible";
-      cnt.textContent = n > 1 ? (k + 1) + " / " + n : "";
-      var end = k >= n - 1;
-      var block = !isCover && (cur + 1 >= closeIdx || pages[cur].kind === "pretest" && !pre.d);
-      next.style.visibility = end && block ? "hidden" : "visible";
-    };
-    p.appendChild(prev); p.appendChild(cnt); p.appendChild(next);
+    var p = el("nav", { class: "pager", "aria-label": "التنقل بين الصفحات" });
+    var prev = btn(TEXT.prev, "", function () { go(cur - 1); });
+    prev.disabled = cur === 0;
+    var next = btn(TEXT.next + ' <span class="arr">←</span>', "primary", function () { go(cur + 1); });
+    if (cur + 1 >= closeIdx || pages[cur].kind === "pretest" && !pre.d) next.style.visibility = "hidden";
+    p.appendChild(prev); p.appendChild(next);
     return p;
   }
 
@@ -550,8 +538,9 @@
     w.appendChild(intro);
     if (u.p) w.appendChild(el("p", { class: "notice ok" }, TEXT.unitPassed + " " + TEXT.bestScore + u.b + "%"));
     w.appendChild(quizBlock(it.unitTest, function (right, total, nodes, wrap, list) {
-      nodes.forEach(function (n) { n._reveal(true); });
       var score = Math.round(right / total * 100), passed = score >= UNIT_PASS, wasPassed = !!u.p;
+      // الإجابات الصحيحة وشرحها لا تظهر إلا بعد الاجتياز، حتى لا تفقد المحاولات قيمتها
+      nodes.forEach(function (n) { n._reveal(passed || wasPassed); });
       u.b = Math.max(u.b || 0, score);
       var exhausted = false;
       if (passed) { u.p = 1; u.a = 0; }
@@ -572,7 +561,7 @@
       if (exhausted) row.appendChild(btn(TEXT.backToUnit + ' <span class="arr">←</span>', "primary", function () { go(lessonIdxOf(it)); }));
       else if (!passed) row.appendChild(btn(TEXT.retryTest, wasPassed ? "" : "primary", render));
       wrap.insertBefore(row, list);
-      SL.show(msg);
+      msg.scrollIntoView({ behavior: "smooth", block: "start" });
     }));
     return w;
   }
@@ -609,7 +598,7 @@
         }
       }
       if (passed) test.r = 0;
-      nodes.forEach(function (n) { n._reveal(true); });
+      nodes.forEach(function (n) { n._reveal(passed || wasPassed); });
       if (S.available) { S.setScore(test.bf); S.setStatus(test.p ? "passed" : "incomplete"); }
       save(); refreshSide();
       var mt = w.querySelector(".test-intro .meta"); if (mt) mt.textContent = postMeta();
@@ -620,7 +609,7 @@
       else if (exhausted) row.appendChild(btn(TEXT.backToStart + ' <span class="arr">←</span>', "primary", function () { go(unitItems.length ? lessonIdxOf(unitItems[0]) : 0); }));
       else row.appendChild(btn(TEXT.retryTest, "primary", render));
       wrap.insertBefore(row, list);
-      SL.show(res);
+      res.scrollIntoView({ behavior: "smooth", block: "start" });
     }));
     return w;
   }
@@ -669,120 +658,6 @@
     return testIdx;
   }
 
-
-  /* ------------------------------------------------------------------
-     8ب. عرض الشرائح · Slide mode (الإصدار 2.4)
-     الصفحة لا تُمرَّر. يُقسَّم محتواها إلى شرائح بارتفاع الشاشة عند حدود
-     الفقرات والأسطر، ويتنقل المتدرب بزري التالي والسابق.
-     ------------------------------------------------------------------ */
-  var SL = (function () {
-    var clip, flow, bar, offs = [0], k = 0, total = 0, ro = null, pend = 0;
-    var SEL = ".lesson-head,.content > *,.content li,.content tr,.callout-label,.callout-body,.test-intro,.test-q,.q-text,.opts,.opt,.fb,.result,.row,.pager,.activity,.activity h3,.cards,.card,.act-count,.seq,.seq li,.facts,.cover-in > *,.notice,.unit-video,.uv-note,h1,h2,h3,h4,.debug-box";
-    function H() { return Math.max(160, view.clientHeight - 8); }
-    function mount(node, pg) {
-      if (ro) { ro.disconnect(); ro = null; }
-      view.innerHTML = "";
-      clip = el("div", { class: "sl-clip" }); flow = el("div", { class: "sl-flow" });
-      flow.appendChild(node); clip.appendChild(flow); view.appendChild(clip);
-      clip.addEventListener("scroll", function () { clip.scrollTop = 0; });
-      view.addEventListener("scroll", function () { view.scrollTop = 0; });
-      bar = pg;
-      var host = document.getElementById("slideBar"); host.innerHTML = ""; if (pg) host.appendChild(pg);
-      offs = [0]; k = 0;
-    }
-    var LN = [], HB = [];
-    function cands() {
-      var base = flow.getBoundingClientRect().top, out = [0], ln = [];
-      each(flow.querySelectorAll(SEL), function (e) {
-        var r = e.getBoundingClientRect(); if (r.height > 0) out.push(r.top - base - 6);
-      });
-      var w = document.createTreeWalker(flow, NodeFilter.SHOW_TEXT, null), n, rg = document.createRange();
-      while ((n = w.nextNode())) {
-        if (!n.nodeValue.trim()) continue;
-        rg.selectNodeContents(n);
-        var rs = rg.getClientRects();
-        for (var i = 0; i < rs.length; i++) { if (rs[i].height > 0) { out.push(rs[i].top - base - 4); ln.push([rs[i].top - base, rs[i].bottom - base]); } }
-      LN = ln.slice();
-      HB = []; each(flow.querySelectorAll(".activity"), function (e) { var r = e.getBoundingClientRect(); if (r.height) HB.push(Math.max(0, Math.round(r.top - base - 6))); });
-      }
-      // الصناديق تبقى كاملة في شريحة واحدة متى اتسعت لها
-      each(flow.querySelectorAll("img,video,iframe,svg,.cards .card,tr,.unit-video,.callout-label,.uv-head,.callout,.activity,table,.facts,.seq,.test-intro,.test-q,.result,.fb,.notice,.lesson-head"), function (e) {
-        var r = e.getBoundingClientRect(); if (r.height > 0 && r.height < H() - 20) ln.push([r.top - base, r.bottom - base]);
-      });
-      // عداد البطاقات يبقى مع آخر صف من البطاقات
-      each(flow.querySelectorAll(".activity"), function (a) {
-        var cs = a.querySelectorAll(".card"), ct = a.querySelector(".act-count");
-        if (cs.length && ct) { var r1 = cs[cs.length - 1].getBoundingClientRect(), r2 = ct.getBoundingClientRect(); if (r2.height) ln.push([r1.top - base, r2.bottom - base]); }
-      });
-      // الفقرات والبنود القصيرة لا تنقسم
-      each(flow.querySelectorAll(".content p,.content li,.callout-body p,.activity p"), function (e) {
-        var r = e.getBoundingClientRect(); if (r.height > 0 && r.height < H() * 0.35) ln.push([r.top - base, r.bottom - base]);
-      });
-      // لا تنتهي شريحة بعنوان منفرد: العنوان يبقى مع أول سطر بعده
-      each(flow.querySelectorAll("h2,h3,h4,.lesson-head"), function (e) {
-        var r = e.getBoundingClientRect(); if (!r.height) return;
-        var nx = e.nextElementSibling, nb = r.bottom + 30;
-        if (nx) { var q = nx.getBoundingClientRect(); if (q.height) nb = q.top + Math.min(q.height, 40); }
-        ln.push([r.top - base, nb - base]);
-      });
-      out = out.map(function (x) { return Math.max(0, Math.round(x)); }).sort(function (a, b) { return a - b; });
-      return out.filter(function (c, i) {
-        if (i && c === out[i - 1]) return false;
-        for (var j = 0; j < ln.length; j++) if (ln[j][0] < c - 0.5 && ln[j][1] > c + 0.5) return false;
-        return true;
-      });
-    }
-    function compute() {
-      var h = H(), c = cands(), o = 0, g = 0;
-      total = flow.scrollHeight; offs = [0];
-      while (o + h < total - 4 && g++ < 400) {
-        var best = -1;
-        for (var i = 0; i < c.length; i++) if (c[i] > o + 40 && c[i] <= o + h) best = c[i];
-        for (var i = HB.length - 1; i >= 0; i--) if (HB[i] > o + 40 && HB[i] <= o + h) best = HB[i];
-        if (best < 0) {
-          best = o + h;
-          for (var ch = true, t = 0; ch && t < 50; t++) {
-            ch = false;
-            for (var j = 0; j < LN.length; j++) if (LN[j][0] < best - 0.5 && LN[j][1] > best + 0.5 && LN[j][0] - 2 > o + 40) { best = Math.floor(LN[j][0] - 2); ch = true; }
-          }
-        }
-        offs.push(best); o = best;
-      }
-      if (k > offs.length - 1) k = offs.length - 1;
-    }
-    function apply() {
-      var end = k + 1 < offs.length ? offs[k + 1] : total;
-      flow.style.transform = "translateY(" + (-offs[k]) + "px)";
-      clip.style.height = Math.max(0, Math.min(H(), end - offs[k])) + "px";
-      clip.scrollTop = 0; view.scrollTop = 0;
-      flow.classList.remove("sl-in"); void flow.offsetWidth; flow.classList.add("sl-in");
-      if (bar && bar._upd) bar._upd(k, offs.length);
-    }
-    function at(y) { var j = 0; for (var i = 0; i < offs.length; i++) if (offs[i] <= y) j = i; return j; }
-    function offsetOf(node) { return node.getBoundingClientRect().top - flow.getBoundingClientRect().top; }
-    function layout(toEnd) {
-      view.style.setProperty("--stageH", H() + "px");
-      compute(); k = toEnd ? offs.length - 1 : 0; apply();
-      if (window.ResizeObserver) {
-        ro = new ResizeObserver(function () { cancelAnimationFrame(pend); pend = requestAnimationFrame(function () { relayout(); }); });
-        ro.observe(flow);
-      }
-    }
-    function relayout(node) {
-      if (!flow) return;
-      var keep = node ? offsetOf(node) : offs[k];
-      view.style.setProperty("--stageH", H() + "px");
-      compute(); k = at(keep); apply();
-    }
-    return {
-      mount: mount, layout: layout, relayout: relayout,
-      show: function (node) { relayout(node); },
-      next: function () { if (k < offs.length - 1) { k++; apply(); return true; } return false; },
-      prev: function () { if (k > 0) { k--; apply(); return true; } return false; },
-      flowEl: function () { return flow; }
-    };
-  })();
-
   /* ------------------------------------------------------------------
      9. التنقل والتشغيل · Navigation and boot
      ------------------------------------------------------------------ */
@@ -797,28 +672,26 @@
              : p.kind === "unittest" ? unitTestView(p)
              : p.kind === "test" ? testView()
              : closingView();
-    SL.mount(node, pager());
+    view.appendChild(node);
+    if (p.kind !== "cover") view.appendChild(pager());
     document.getElementById("crumb").textContent = C.shortName + "  ·  " + p.title;
     refreshSide();
     window.scrollTo(0, 0);
     var h = view.querySelector("h1");
     if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
     showProblems();
-    var toEnd = goEnd; goEnd = false;
-    SL.layout(toEnd);
   }
 
   // go: ينتقل إلى الصفحة i. فتح صفحة محتوى متاحة يعني إكمالها.
-  var goEnd = false;
-  function go(i, toEnd) {
+  function go(i) {
     if (i < 0 || i >= pages.length) return;
-    goEnd = !!toEnd;
     cur = i;
     if (pages[i].kind === "lesson" && !lockReason(i)) visited[i] = 1;
     save();
     render();
   }
 
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   document.addEventListener("DOMContentLoaded", function () {
     document.title = C.title + " · أكاديمية منشآت";
     S.init();
@@ -843,30 +716,8 @@
       if (e.target && /input|textarea/i.test(e.target.tagName)) return;
       if (e.altKey && e.key === "ArrowLeft") go(cur + 1);
       if (e.altKey && e.key === "ArrowRight") go(cur - 1);
-      if (!e.altKey && !e.ctrlKey && !e.metaKey && /^(ArrowLeft|ArrowRight|PageDown|PageUp)$/.test(e.key)) {
-        var b = document.querySelector("#slideBar .sl-bar");
-        if (!b) return;
-        var fwd = e.key === "ArrowLeft" || e.key === "PageDown";
-        var t = b.querySelectorAll("button")[fwd ? 1 : 0];
-        if (t && t.style.visibility !== "hidden" && !t.disabled) { e.preventDefault(); t.click(); }
-      }
       if (e.key === "Escape") closeSide();
     });
-    document.documentElement.classList.add("slides");
-    var sb = el("div", { id: "slideBar" }); view.parentNode.insertBefore(sb, view.nextSibling);
-    var rt = 0;
-    window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { SL.relayout(); }, 120); });
-    // سحب باللمس على الجوال: إلى اليمين للتالي، وإلى اليسار للسابق
-    var tx = null, ty = null;
-    view.addEventListener("touchstart", function (e) { if (e.touches.length === 1) { tx = e.touches[0].clientX; ty = e.touches[0].clientY; } }, { passive: true });
-    view.addEventListener("touchend", function (e) {
-      if (tx === null) return;
-      var dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; tx = null;
-      if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-      var b = document.querySelector("#slideBar .sl-bar"); if (!b) return;
-      var t = b.querySelectorAll("button")[dx > 0 ? 1 : 0];
-      if (t && t.style.visibility !== "hidden" && !t.disabled) t.click();
-    }, { passive: true });
     cur = 0;
     render();
     if (S.available && test.p && S.status() !== "passed") { S.setStatus("passed"); S.commit(); }
@@ -952,6 +803,6 @@
         "<p>سجل SCORM:</p><pre>" + esc((S.log || []).slice(-15).join("\n")) + "</pre>";
     }
     box.innerHTML = h;
-    var fl = SL.flowEl() || view; fl.insertBefore(box, fl.firstChild);
+    view.insertBefore(box, view.firstChild);
   }
 })();
